@@ -1,6 +1,19 @@
-# NOVA AI
+<div align="center">
 
-A responsive, dark futuristic assistant workspace built with Next.js, TypeScript, and Tailwind CSS.
+# ✦ NOVA AI
+
+**Your intelligence, amplified.**
+
+A responsive, dark futuristic assistant workspace.
+
+![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Status](https://img.shields.io/badge/status-frontend_demo-e2af6c)
+
+![NOVA AI welcome screen](docs/screenshot.png)
+
+</div>
 
 ## Run locally
 
