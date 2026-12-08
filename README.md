@@ -26,9 +26,14 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Current scope
 
-The first frontend milestone includes the responsive workspace, navigation, local conversation history, a clearly labeled chat demo, settings, and explicit status screens for image generation, coding, and future Windows computer access.
+- Chat workspace with local conversation history, search, copy and delete
+- Command palette (`Ctrl` / `Cmd` + `K`)
+- Prompt library with 12 starting points
+- Image and code studios that help you write a prompt
+- Four accent colors, compact layout, and settings that are remembered
+- Status screen for future Windows computer access
 
-**This is a frontend demo, not an AI integration.** Prompts are stored only in your browser's local storage. The UI does not fabricate assistant responses, generate images, run code, capture your screen, or control your computer. The future capability pages are intentionally marked as unavailable.
+**This is a frontend demo, not an AI integration.** Conversations and settings are stored only in your browser's local storage. The UI does not fabricate assistant responses, generate images, run code, capture your screen, or control your computer. Features that need a provider are marked as unavailable.
 
 ## Connecting a real AI provider
 
