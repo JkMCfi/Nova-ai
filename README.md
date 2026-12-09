@@ -36,7 +36,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Make it real on your PC
 
 1. Install [Node.js](https://nodejs.org).
-2. Double-click `start-nova.cmd` (Windows). It creates `.env.local`; paste your `ANTHROPIC_API_KEY` there (billed to your Anthropic account).
+2. Double-click `start-nova.cmd` (Windows). It creates `.env.local`; paste your `OLLAMA_API_KEY` (chat) and/or `ANTHROPIC_API_KEY` there. Computer access needs the Anthropic key.
 3. NOVA opens at http://localhost:3000 and answers in chat.
 
 ### Computer access (Windows only)

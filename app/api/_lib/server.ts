@@ -1,6 +1,16 @@
 // Server-only helpers. The API key never reaches the browser.
 export const MODEL = process.env.NOVA_MODEL || "claude-sonnet-5-5";
 
+// Chat can use Ollama (cloud key, or a local Ollama server) or Anthropic. Computer use needs Anthropic.
+export function chatProvider(): { name: "ollama" | "anthropic"; model: string } | null {
+  const wanted = process.env.NOVA_PROVIDER;
+  const ollama = Boolean(process.env.OLLAMA_API_KEY || process.env.OLLAMA_HOST);
+  const anthropic = Boolean(process.env.ANTHROPIC_API_KEY);
+  if ((wanted === "ollama" || !wanted || !anthropic) && ollama) return { name: "ollama", model: process.env.OLLAMA_MODEL || "gpt-oss:120b" };
+  if (anthropic) return { name: "anthropic", model: MODEL };
+  return null;
+}
+
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 export function fail(message: string, status = 400) {
