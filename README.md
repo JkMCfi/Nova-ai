@@ -33,10 +33,18 @@ Open [http://localhost:3000](http://localhost:3000).
 - Four accent colors, compact layout, and settings that are remembered
 - Status screen for future Windows computer access
 
-**This is a frontend demo, not an AI integration.** Conversations and settings are stored only in your browser's local storage. The UI does not fabricate assistant responses, generate images, run code, capture your screen, or control your computer. Features that need a provider are marked as unavailable.
+## Make it real on your PC
 
-## Connecting a real AI provider
+1. Install [Node.js](https://nodejs.org).
+2. Double-click `start-nova.cmd` (Windows). It creates `.env.local`; paste your `ANTHROPIC_API_KEY` there (billed to your Anthropic account).
+3. NOVA opens at http://localhost:3000 and answers in chat.
 
-Add a server-side Next.js route (for example, `app/api/chat/route.ts`) that validates requests, applies rate limits and authorization, and calls the selected provider from the server. Keep credentials in server-only environment variables (for example, `AI_PROVIDER_API_KEY`) and never prefix secrets with `NEXT_PUBLIC_` or send them to client components. Configure local secrets in `.env.local` and exclude that file from version control. The frontend should only call your own server route; do not call a provider directly from the browser.
+### Computer access (Windows only)
 
-Before enabling image generation, code execution, or computer access, implement separate server-side integrations with explicit consent, permissions, abuse controls, and clear user-facing status.
+Set `NOVA_COMPUTER_USE=1` in `.env.local` and restart. Then describe a task on the Computer access page. NOVA sends screenshots of your **main screen** to the AI provider and proposes one step at a time. **Every click and keystroke needs your approval**, and Stop ends the task.
+
+Safeguards: the server only listens on `127.0.0.1` and rejects requests from other sites; your API key never reaches the browser; actions are limited to a fixed list. Still, close private windows first, never give it passwords or payment details, and treat on-screen text as a possible prompt injection. The Windows driver (`scripts/computer.ps1`) is untested on real hardware, so try a harmless task like Notepad first.
+
+Without an API key, the app runs as a local demo: prompts are saved in your browser and nothing is sent anywhere.
+
+Do not deploy this to a public host: the API routes are designed for local use only.

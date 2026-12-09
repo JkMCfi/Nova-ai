@@ -6,10 +6,11 @@ import {
   MessageSquare, Monitor, Plus, Search, Settings2, ShieldCheck, Sparkles, Trash2, WandSparkles, X,
 } from "lucide-react";
 import { Command, CommandPalette } from "./palette";
-import { CodeStudio, ComputerPage, ImageStudio, PromptLibrary } from "./studios";
+import { CodeStudio, ImageStudio, PromptLibrary } from "./studios";
+import { ComputerPage } from "./computer";
 import { copyText, prompts, Section } from "./ui";
 
-type Message = { id: string; role: "user"; text: string; createdAt: number };
+type Message = { id: string; role: "user" | "assistant"; text: string; createdAt: number };
 type Conversation = { id: string; title: string; updatedAt: number; messages: Message[] };
 
 const STORAGE_KEY = "nova-ai-conversations-v1";
@@ -47,6 +48,11 @@ export default function Home() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [greeting, setGreeting] = useState("Welcome");
   const composer = useRef<HTMLTextAreaElement>(null);
+  const [status, setStatus] = useState({ chat: false, model: "", computer: { enabled: false, reason: "This is a preview. Run NOVA on your Windows PC to use computer access." } });
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [chatError, setChatError] = useState("");
+  const replyAbort = useRef<AbortController | null>(null);
+  const threadEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -82,6 +88,14 @@ export default function Home() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    // Without a local NOVA server (for example the hosted preview) this fails and the app stays a demo.
+    fetch("/api/status", { headers: { "x-nova": "1" } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data?.computer) setStatus(data); })
+      .catch(() => {});
   }, []);
 
   const activeConversation = useMemo(
@@ -132,24 +146,64 @@ export default function Home() {
     ...prompts.map((item) => ({ id: item.title, label: item.title, group: "Prompt", run: () => startFromPrompt(item.text) })),
   ];
 
+  async function reply(conversationId: string, history: Message[]) {
+    const controller = new AbortController();
+    replyAbort.current = controller;
+    setReplyingTo(conversationId);
+    setChatError("");
+    const answer: Message = { id: crypto.randomUUID(), role: "assistant", text: "", createdAt: Date.now() };
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-nova": "1" },
+        body: JSON.stringify({ messages: history.map(({ role, text }) => ({ role, text })) }),
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed (${response.status}).`);
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        answer.text += decoder.decode(value, { stream: true });
+        setConversations((items) => items.map((item) => item.id === conversationId
+          ? { ...item, messages: [...item.messages.filter((m) => m.id !== answer.id), { ...answer }] }
+          : item));
+        threadEnd.current?.scrollIntoView({ block: "end" });
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setChatError(error instanceof Error ? error.message : "Could not get a reply.");
+    } finally {
+      setReplyingTo(null);
+    }
+  }
+
   function submitPrompt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = input.trim();
-    if (!text) return;
+    if (!text || replyingTo) return;
     const now = Date.now();
     const message: Message = { id: crypto.randomUUID(), role: "user", text, createdAt: now };
+    let id: string;
     if (activeConversation) {
-      setConversations((items) => items.map((item) => item.id === activeConversation.id
-        ? { ...item, title: item.messages.length === 0 ? text.slice(0, 42) : item.title, updatedAt: now, messages: [...item.messages, message] }
+      id = activeConversation.id;
+      setConversations((items) => items.map((item) => item.id === id
+        ? { ...item, updatedAt: now, messages: [...item.messages, message] }
         : item));
     } else {
       const conversation: Conversation = {
         id: crypto.randomUUID(), title: text.slice(0, 42), updatedAt: now, messages: [message],
       };
+      id = conversation.id;
       setConversations((items) => [conversation, ...items]);
-      setActiveId(conversation.id);
+      setActiveId(id);
     }
     setInput("");
+    setChatError("");
+    if (status.chat) void reply(id, [...(activeConversation?.messages ?? []), message]);
   }
 
   const groupedConversations = useMemo(() => {
@@ -181,7 +235,7 @@ export default function Home() {
           {navigation.map(({ id, label, icon: Icon }) => (
             <button key={id} className={`nav-item${section === id ? " nav-item-active" : ""}`} onClick={() => openSection(id)}>
               <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
-              {id === "computer" && <span className="soon-dot" title="Coming soon" />}
+              {id === "computer" && status.computer.enabled && <span className="soon-dot" title="Ready" />}
             </button>
           ))}
         </nav>
@@ -218,7 +272,7 @@ export default function Home() {
             <span className="breadcrumb">Workspace</span><span className="breadcrumb-slash">/</span>
             <span className="breadcrumb-current">{navigation.find((item) => item.id === section)?.label ?? "Settings"}</span>
           </div>
-          <div className="topbar-right"><span className="connection-pill"><span /> Demo mode</span><button className="topbar-search" onClick={() => setPaletteOpen(true)} aria-label="Search and commands"><Search size={14} /><span>Search</span><kbd>Ctrl K</kbd></button></div>
+          <div className="topbar-right"><span className={`connection-pill${status.chat ? " connected" : ""}`}><span /> {status.chat ? "AI connected" : "Demo mode"}</span><button className="topbar-search" onClick={() => setPaletteOpen(true)} aria-label="Search and commands"><Search size={14} /><span>Search</span><kbd>Ctrl K</kbd></button></div>
         </header>
 
         {section === "chat" && (
@@ -228,11 +282,14 @@ export default function Home() {
                 <div className="message-thread">
                   <div className="thread-label"><span className="thread-line" />Conversation <span className="thread-line" /></div>
                   {activeConversation.messages.map((message) => (
-                    <article className="message-row user-message" key={message.id}>
-                      <div className="avatar message-avatar">N</div><div className="message-content"><div className="message-meta"><strong>You</strong><span>{new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div><p>{message.text}</p><button className="copy-message" onClick={() => copyMessage(message)}>{copiedId === message.id ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}</button></div>
+                    <article className={`message-row ${message.role}-message`} key={message.id}>
+                      <div className="avatar message-avatar">{message.role === "user" ? "N" : <Sparkles size={13} />}</div><div className="message-content"><div className="message-meta"><strong>{message.role === "user" ? "You" : "NOVA"}</strong><span>{new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div><MessageText text={message.text} /><button className="copy-message" onClick={() => copyMessage(message)}>{copiedId === message.id ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}</button></div>
                     </article>
                   ))}
-                  <div className="integration-notice inline-notice"><ShieldCheck size={17} /><p><strong>This is a local demo.</strong> Your prompt is saved in this browser only. No AI provider is connected, so NOVA has not generated a response.</p></div>
+                  {replyingTo === activeConversation.id && <div className="thinking" role="status">NOVA is replying… <button type="button" onClick={() => replyAbort.current?.abort()}>Stop</button></div>}
+                  {chatError && <div className="integration-notice inline-notice" role="alert"><ShieldCheck size={17} /><p><strong>No reply.</strong> {chatError}</p></div>}
+                  {!status.chat && <div className="integration-notice inline-notice"><ShieldCheck size={17} /><p><strong>This is a local demo.</strong> Your prompt is saved in this browser only. No AI provider is connected, so NOVA has not generated a response.</p></div>}
+                  <div ref={threadEnd} />
                 </div>
               ) : (
                 <div className="welcome-content">
@@ -254,10 +311,10 @@ export default function Home() {
               <div className="composer-shell">
                 <form className="composer-form" onSubmit={submitPrompt}>
                   <textarea ref={composer} id="composer" aria-label="Message NOVA" placeholder="Message NOVA..." value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={1} />
-                  <div className="composer-toolbar"><div className="composer-tools"><button type="button" className="tool-chip" onClick={() => openSection("library")}><Library size={15} /><span>Prompts</span></button><span className="composer-hint">Shift + Enter for a new line</span></div><button className="send-button" type="submit" disabled={!input.trim()} aria-label="Save prompt locally"><ArrowUp size={17} /></button></div>
+                  <div className="composer-toolbar"><div className="composer-tools"><button type="button" className="tool-chip" onClick={() => openSection("library")}><Library size={15} /><span>Prompts</span></button><span className="composer-hint">Shift + Enter for a new line</span></div><button className="send-button" type="submit" disabled={!input.trim() || Boolean(replyingTo)} aria-label={status.chat ? "Send message" : "Save prompt locally"}><ArrowUp size={17} /></button></div>
                 </form>
               </div>
-              <div className="composer-disclaimer"><ShieldCheck size={12} /> Demo only — prompts stay in this browser. <button onClick={() => openSection("settings")}>Privacy details</button></div>
+              <div className="composer-disclaimer"><ShieldCheck size={12} /> {status.chat ? "Messages are sent to the AI provider. Check important answers." : "Demo only — prompts stay in this browser."} <button onClick={() => openSection("settings")}>Privacy details</button></div>
             </div>
           </div>
         )}
@@ -265,7 +322,7 @@ export default function Home() {
         {section === "library" && <PromptLibrary onUse={startFromPrompt} />}
         {section === "images" && <ImageStudio onUse={startFromPrompt} />}
         {section === "code" && <CodeStudio onUse={startFromPrompt} />}
-        {section === "computer" && <ComputerPage />}
+        <div className="keep-alive" hidden={section !== "computer"}><ComputerPage available={status.computer.enabled} reason={status.computer.reason} /></div>
         {section === "settings" && (
           <div className="settings-page">
             <div className="page-eyebrow"><Settings2 size={14} /> PREFERENCES</div><h1 className="settings-title">Make NOVA <span>yours.</span></h1><p className="settings-intro">Your preferences are stored in this browser. There is no account or cloud sync in this demo.</p>
@@ -274,7 +331,7 @@ export default function Home() {
               <div className="settings-divider" /><div className="settings-section-heading appearance-heading"><div><h2>Appearance</h2><p>Choose a color and density.</p></div><Sparkles size={18} /></div>
               <div className="accent-row" role="group" aria-label="Accent color">{accents.map((accent) => <button key={accent.id} data-accent={accent.id} aria-pressed={settings.accent === accent.id} onClick={() => setSettings((value) => ({ ...value, accent: accent.id }))}><i />{accent.label}</button>)}</div>
               <SettingToggle title="Compact layout" description="Reduce spacing across the workspace." checked={settings.compact} onChange={() => setSettings((value) => ({ ...value, compact: !value.compact }))} />
-              <div className="settings-divider" /><div className="provider-row"><div><strong>AI provider</strong><p>No provider is connected. API keys must only be configured server-side.</p></div><span className="not-connected"><span /> Not connected</span></div>
+              <div className="settings-divider" /><div className="provider-row"><div><strong>AI provider</strong><p>{status.chat ? `Using ${status.model}. The API key stays on this computer.` : "No provider is connected. Add ANTHROPIC_API_KEY to .env.local and restart NOVA."}</p></div><span className={`not-connected${status.chat ? " connected" : ""}`}><span /> {status.chat ? "Connected" : "Not connected"}</span></div>
             </div>
             <button className="clear-data-button" onClick={() => { setConversations([]); setActiveId(null); setSavedNotice(true); window.setTimeout(() => setSavedNotice(false), 2600); }}>{savedNotice ? <><Check size={15} /> Local conversation history cleared</> : <><X size={15} /> Clear local conversation history</>}</button>
           </div>
@@ -282,6 +339,13 @@ export default function Home() {
       </section>
     </main>
   );
+}
+
+// Plain text with fenced code blocks shown as code.
+function MessageText({ text }: { text: string }) {
+  return <>{text.split("```").map((part, i) => i % 2
+    ? <pre key={i}><code>{part.replace(/^[\w+#-]*\n/, "")}</code></pre>
+    : part.trim() && <p key={i}>{part.trim()}</p>)}</>;
 }
 
 function SettingToggle({ title, description, checked, onChange, disabled = false }: { title: string; description: string; checked: boolean; onChange: () => void; disabled?: boolean }) {

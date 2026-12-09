@@ -94,3 +94,21 @@ button:focus-visible{outline-color:var(--ink)}
 @media(max-width:680px){.topbar-search span,.topbar-search kbd{display:none}.topbar-search{padding:0 8px}.studio-page{padding-top:24px}}
 @media(max-width:480px){.library-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+
+.keep-alive{display:contents}
+.connection-pill.connected span,.not-connected.connected span{background:#5fd39a;box-shadow:0 0 8px #5fd39a}
+.assistant-message .message-content p{background:#ffffff08;border-color:#ffffff14}
+.message-content p+p,.message-content pre+p{margin-top:8px}
+.message-content pre{margin:8px 0;padding:12px 14px;overflow-x:auto;border:1px solid #ffffff14;border-radius:12px;background:#0a0c15;font:13px/1.6 ui-monospace,Consolas,monospace}
+.thinking{margin:0 0 0 40px;color:#a0a6be;font-size:12.5px}.thinking button{margin-left:8px;border:1px solid #ffffff1a;border-radius:8px;background:#ffffff08;padding:3px 10px;cursor:pointer}
+.computer-note{display:flex;align-items:center;gap:7px;margin:10px 0;color:#9ca2ba;font-size:12.5px}
+.computer-actions{display:flex;justify-content:flex-end;gap:8px}
+.computer-actions button{display:flex;align-items:center;gap:7px;padding:9px 16px;border:1px solid #ffffff1a;border-radius:10px;background:#ffffff08;font-size:13px;cursor:pointer}
+.computer-actions .primary{border-color:transparent;background:linear-gradient(135deg,rgb(var(--a1)),rgb(var(--a2)));color:#fff}
+.computer-actions .danger{border-color:#e66c8066;color:#f0a0ac}.computer-actions button:disabled{opacity:.4;cursor:not-allowed}
+.approval{position:sticky;top:0;z-index:3;border-color:rgba(var(--a1),.9);background:#161a2b}
+.approval small{display:block;color:#9ca2ba;font-size:11px}.approval strong{display:block;margin:6px 0 12px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.screen-view{position:relative;border:1px solid rgba(165,175,230,.18);border-radius:14px;overflow:hidden}.screen-view img{display:block;width:100%}
+.screen-view i{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #ff4d7a;border-radius:50%;box-shadow:0 0 0 3px #fff9,0 0 18px #ff4d7a}
+.computer-log{margin:0;list-style:none;display:grid;gap:8px;font-size:13px;color:#b9bfd4}.computer-log li{overflow-wrap:anywhere;white-space:pre-wrap}
+.computer-log .log-task{color:#fff;font-weight:600}.computer-log .log-say{color:#e3e5f2}.computer-log .log-error{color:#f0a0ac}.computer-log .log-did::before{content:"✓ ";color:var(--ink)}

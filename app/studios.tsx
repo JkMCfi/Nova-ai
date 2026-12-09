@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useState } from "react";
-import { Check, Code2, Copy, Image as ImageIcon, Library, Monitor, Send, ShieldCheck } from "lucide-react";
+import { Check, Code2, Copy, Image as ImageIcon, Library, Send } from "lucide-react";
 import { copyText, prompts } from "./ui";
 
 type UsePrompt = (text: string) => void;
@@ -97,19 +97,6 @@ export function CodeStudio({ onUse }: { onUse: UsePrompt }) {
         </div>
       </div>
       <PromptOutput text={text} ready={Boolean(code.trim())} onUse={onUse} />
-    </div>
-  );
-}
-
-export function ComputerPage() {
-  const bullets = ["Not available in this version", "No screen capture or remote control", "Designed with explicit permission and safety controls"];
-  return (
-    <div className="studio-page">
-      <PageHead icon={<Monitor size={21} />} eyebrow="ON THE HORIZON" title={<>Your workspace, <span>within reach.</span></>} description="Computer access is a future capability. NOVA does not currently see, control, or interact with your device." />
-      <div className="studio-card">
-        {bullets.map((bullet) => <div className="feature-bullet" key={bullet}><span><Check size={12} /></span>{bullet}</div>)}
-      </div>
-      <p className="feature-footnote"><ShieldCheck size={13} /> NOVA will clearly identify when external services become available.</p>
     </div>
   );
 }
