@@ -18,14 +18,16 @@ function runDriver(payload: unknown, signal?: AbortSignal): Promise<string> {
     let errors = "";
     const stop = () => child.kill();
     const timer = setTimeout(stop, 60000);
-    signal?.addEventListener("abort", stop, { once: true });
+    // After Stop, let go of any keys or mouse buttons the killed action was holding.
+    const stopAndRelease = () => { child.kill(); runDriver({ action: "release", input: {}, window: 0 }).catch(() => {}); };
+    signal?.addEventListener("abort", stopAndRelease, { once: true });
     child.stdin.on("error", () => {});
     child.stdout.on("data", (chunk) => (output += chunk));
     child.stderr.on("data", (chunk) => (errors += chunk));
     child.on("error", reject);
     child.on("close", () => {
       clearTimeout(timer);
-      signal?.removeEventListener("abort", stop);
+      signal?.removeEventListener("abort", stopAndRelease);
       if (output.trim()) resolve(output.trim());
       else reject(new Error(errors.trim() || "The computer action did not finish."));
     });
