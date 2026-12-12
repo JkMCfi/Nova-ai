@@ -1,6 +1,19 @@
-# NOVA AI
+<div align="center">
 
-A responsive, dark futuristic assistant workspace built with Next.js, TypeScript, and Tailwind CSS.
+# ✦ NOVA AI
+
+**Your intelligence, amplified.**
+
+A responsive, dark futuristic assistant workspace.
+
+![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Status](https://img.shields.io/badge/status-frontend_demo-e2af6c)
+
+![NOVA AI welcome screen](docs/screenshot.png)
+
+</div>
 
 ## Run locally
 
@@ -13,12 +26,25 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Current scope
 
-The first frontend milestone includes the responsive workspace, navigation, local conversation history, a clearly labeled chat demo, settings, and explicit status screens for image generation, coding, and future Windows computer access.
+- Chat workspace with local conversation history, search, copy and delete
+- Command palette (`Ctrl` / `Cmd` + `K`)
+- Prompt library with 12 starting points
+- Image and code studios that help you write a prompt
+- Four accent colors, compact layout, and settings that are remembered
+- Status screen for future Windows computer access
 
-**This is a frontend demo, not an AI integration.** Prompts are stored only in your browser's local storage. The UI does not fabricate assistant responses, generate images, run code, capture your screen, or control your computer. The future capability pages are intentionally marked as unavailable.
+## Make it real on your PC
 
-## Connecting a real AI provider
+1. Install [Node.js](https://nodejs.org).
+2. Double-click `start-nova.cmd` (Windows). It creates `.env.local`; paste your `OLLAMA_API_KEY` (chat) and/or `ANTHROPIC_API_KEY` there. Computer access needs the Anthropic key.
+3. NOVA opens at http://localhost:3000 and answers in chat.
 
-Add a server-side Next.js route (for example, `app/api/chat/route.ts`) that validates requests, applies rate limits and authorization, and calls the selected provider from the server. Keep credentials in server-only environment variables (for example, `AI_PROVIDER_API_KEY`) and never prefix secrets with `NEXT_PUBLIC_` or send them to client components. Configure local secrets in `.env.local` and exclude that file from version control. The frontend should only call your own server route; do not call a provider directly from the browser.
+### Computer access (Windows only)
 
-Before enabling image generation, code execution, or computer access, implement separate server-side integrations with explicit consent, permissions, abuse controls, and clear user-facing status.
+Set `NOVA_COMPUTER_USE=1` in `.env.local` and restart. Then describe a task on the Computer access page. NOVA sends screenshots of your **main screen** to the AI provider and proposes one step at a time. **Every click and keystroke needs your approval**, and Stop ends the task.
+
+Safeguards: the server only listens on `127.0.0.1` and rejects requests from other sites; your API key never reaches the browser; actions are limited to a fixed list. Still, close private windows first, never give it passwords or payment details, and treat on-screen text as a possible prompt injection. The Windows driver (`scripts/computer.ps1`) is untested on real hardware, so try a harmless task like Notepad first.
+
+Without an API key, the app runs as a local demo: prompts are saved in your browser and nothing is sent anywhere.
+
+Do not deploy this to a public host: the API routes are designed for local use only.
