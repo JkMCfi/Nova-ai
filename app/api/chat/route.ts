@@ -37,7 +37,8 @@ export async function POST(request: Request) {
       buffer = lines.pop() ?? "";
       for (const line of lines) {
         if (!line.startsWith("data:")) continue;
-        const event = JSON.parse(line.slice(5));
+        let event;
+        try { event = JSON.parse(line.slice(5)); } catch { continue; }
         let text = "";
         if (event.type === "content_block_delta" && event.delta.type === "text_delta") text = event.delta.text;
         if (event.type === "message_delta" && event.delta.stop_reason === "max_tokens") text = "\n\n[Reply cut off at the length limit.]";

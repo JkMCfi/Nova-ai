@@ -110,9 +110,9 @@ try {
     Send-Key 0x12 $true
     Start-Sleep -Milliseconds 300
   }
-  $isKeyboard = @("type", "key", "hold_key") -contains $action
-  if ($isKeyboard -and (Test-Nova) -and -not ([string]$data.text -match "^(super|win)(\+|$)")) {
-    throw "The NOVA window has keyboard focus. Click the window you want to type into first."
+  $passive = @("screenshot", "zoom", "cursor_position", "wait", "mouse_move", "release") -contains $action
+  if (-not $passive -and (Test-Nova) -and -not (@("key", "hold_key") -contains $action -and [string]$data.text -match "^(super|win)(\+|$)")) {
+    throw "The NOVA window is in front, so this was not run. Open or switch to the app you want to use first (for example press super+r), then try again."
   }
 
   $result = @{ ok = $true }
@@ -127,6 +127,10 @@ try {
       Press-Keys $held
       for ($i = 0; $i -lt $spec[2]; $i++) { Mouse $spec[0]; Mouse $spec[1]; Start-Sleep -Milliseconds 60 }
     } finally { Release-Keys $held }
+  }
+  elseif ($action -eq "release") {
+    foreach ($code in @(0x10, 0x11, 0x12, 0x5B, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5)) { Send-Key $code $true }
+    Mouse 4; Mouse 16; Mouse 64
   }
   elseif ($action -eq "mouse_move") { Move-To $data.coordinate }
   elseif ($action -eq "left_mouse_down") { Mouse 2 }
@@ -162,7 +166,7 @@ try {
   elseif ($action -eq "key" -or $action -eq "hold_key") {
     $codes = Get-Keys $data.text
     $repeat = 1
-    if ($data.repeat) { $repeat = [Math]::Max(1, [Math]::Min(100, [int]$data.repeat)) }
+    if ($data.repeat -and $action -eq "key") { $repeat = [Math]::Max(1, [Math]::Min(100, [int]$data.repeat)) }
     for ($i = 0; $i -lt $repeat; $i++) {
       try {
         Press-Keys $codes
@@ -178,7 +182,7 @@ try {
   }
   elseif ($action -ne "screenshot" -and $action -ne "zoom") { throw "Unknown action: $action" }
 
-  if ($action -ne "screenshot" -and $action -ne "zoom" -and $action -ne "cursor_position") { Start-Sleep -Milliseconds 800 }
+  if (@("screenshot", "zoom", "cursor_position", "release") -notcontains $action) { Start-Sleep -Milliseconds 800 }
 
   # Every result carries a fresh picture of the primary screen.
   $full = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
